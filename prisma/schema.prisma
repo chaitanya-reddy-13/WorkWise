@@ -1,0 +1,90 @@
+// Prisma schema for WorkWise.ai
+generator client {
+  provider = "prisma-client-py"
+  output   = "../venv/Lib/site-packages/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = "postgresql://postgres:postgres@localhost:5432/crewmind"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  role      String   @default("worker")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  sessions  Session[]
+  queries   Query[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  queries   Query[]
+  
+  @@index([userId])
+}
+
+model Query {
+  id          String   @id @default(cuid())
+  sessionId   String
+  session     Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id])
+  
+  query       String
+  response    String?
+  queryType   String   @default("text") // text, voice, push-to-talk
+  status      String   @default("pending") // pending, processing, completed, failed
+  
+  metadata    Json?    // Additional metadata (voice file path, etc.)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@index([sessionId])
+  @@index([userId])
+}
+
+model Document {
+  id          String   @id @default(cuid())
+  filename    String
+  filepath    String
+  fileType    String   // pdf, txt, docx
+  fileSize    Int      // in bytes
+  status      String   @default("processing") // processing, processed, failed
+  
+  chunks      DocumentChunk[]
+  metadata    Json?    // Document metadata
+  uploadedAt  DateTime @default(now())
+  processedAt DateTime?
+  
+  @@index([status])
+}
+
+model DocumentChunk {
+  id         String   @id @default(cuid())
+  documentId String
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  
+  content    String
+  chunkIndex Int
+  startIndex Int?
+  endIndex   Int?
+  
+  embedding  String?  // JSON string of embedding vector
+  metadata   Json?
+  
+  createdAt  DateTime @default(now())
+  
+  @@index([documentId])
+  @@index([chunkIndex])
+}
+

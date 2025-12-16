@@ -1,0 +1,8 @@
+{
+  "name": "WorkWise",
+  "description": "WorkWise - An AI-powered industrial assistant for frontline workers, featuring RAG chat, document management, and digital twin visualization.",
+  "requestFramePermissions": [
+    "microphone",
+    "camera"
+  ]
+}
